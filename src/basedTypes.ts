@@ -1,5 +1,6 @@
 export type Verse = {
   uuid: string;
+  name: string;
   abcLyrics?: string;
 }
 

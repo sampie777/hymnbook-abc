@@ -243,6 +243,22 @@ const processAbcLyrics = (object: Array<TuneObject>) => {
   );
 };
 
+const prepareMelodyLines = (
+  rawMelody: string,
+  options: { trimLines?: boolean } = { trimLines: false },
+): string[] =>
+  rawMelody
+    .replaceAll(/\n+/g, "\n")
+    .trim()
+    .split("\n")
+    .map(it => it.trim())
+    .map(it => options.trimLines
+      ? it
+        .replaceAll(/(^y+|y+$)*/gi, "")
+        .replaceAll(/ *y* *(\|+]*) *y* */gi, " $1 ")
+        .trim()
+      : it);
+
 /**
  * Combine multi line lyrics line with a multi line melody into a single ABC notation string.
  * @param melody
@@ -257,17 +273,7 @@ export const combineMelodyAndLyrics = (
   const song = new AbcSong();
   const rawMelody = extractInfoFields(melody, song);
 
-  const melodyLines = rawMelody
-    .replaceAll(/\n+/g, "\n")
-    .trim()
-    .split("\n")
-    .map(it => it.trim())
-    .map(it => options.trimLines
-      ? it
-        .replaceAll(/(^y+|y+$)*/gi, "")
-        .replaceAll(/ *y* *(\|+]*) *y* */gi, " $1 ")
-        .trim()
-      : it);
+  const melodyLines = prepareMelodyLines(rawMelody, options);
   const lyricLines = lyrics
     .replaceAll(/\n+/g, "\n")
     .trim()
@@ -281,4 +287,43 @@ export const combineMelodyAndLyrics = (
   }
 
   return addInfoFieldsToMelody(song, mixedMelody.join("\n")).trim();
-}
+};
+
+/**
+ * Combine multiple multi-line lyric strings with a multi-line melody into a single ABC notation string.
+ * @param melody
+ * @param lyricsList
+ * @param options
+ */
+export const combineMelodyAndLyricsList = (
+  melody: string,
+  lyricsList: string[],
+  options: { trimLines?: boolean } = { trimLines: false },
+): string => {
+  const song = new AbcSong();
+  const rawMelody = extractInfoFields(melody, song);
+
+  const melodyLines = rawMelody.trim() ? prepareMelodyLines(rawMelody, options) : [];
+  const parsedLyricsList = lyricsList.map(lyrics => {
+    const trimmed = lyrics.replaceAll(/\n+/g, "\n").trim();
+    return trimmed ? trimmed.split("\n") : [];
+  });
+
+  const maxLines = Math.max(
+    melodyLines.length,
+    ...parsedLyricsList.map(lines => lines.length),
+  );
+
+  const mixedMelody: string[] = [];
+  for (let i = 0; i < maxLines; i++) {
+    // When the lines are not of equal length, we allow to show empty lines for missing lines.
+    mixedMelody.push(melodyLines[i] ?? "C ".repeat(10));
+    parsedLyricsList.forEach(lyricLines => {
+      if (lyricLines[i]) {
+        mixedMelody.push("w: " + lyricLines[i]);
+      }
+    });
+  }
+
+  return addInfoFieldsToMelody(song, mixedMelody.join("\n")).trim();
+};

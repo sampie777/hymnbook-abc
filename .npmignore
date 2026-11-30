@@ -10,3 +10,4 @@ __tests__/
 jest.config.cjs
 coverage/
 .git/
+skills
