@@ -124,18 +124,25 @@ describe("using stringify", () => {
   })
 
   it("Keeps multi line lyrics", () => {
-    const input =
+    const original =
       "X:1\n" +
       "D E F G G\n" +
       "w: 1.~This is the first verse\n" +
       "w: 2.~The second verse first line\n" +
       "G A F F A\n" +
       "w: and the first verse second~line\n" +
-      "w: verse two continous here yeah"
+      "w: verse two continous here yeah\n" +
+      "G (A F) F A\n";
+    const input = original +
+      "w: and the first verse\n" +
+      "w: verse two continous here"
+    const expectedOutput = original +
+      "w: and the * first verse\n" +
+      "w: verse two * continous here"
 
     const song = ABC.parse(input);
     const output = ABC.stringify(song);
 
-    expect(output).toBe(input)
+    expect(output).toBe(expectedOutput)
   })
 })

@@ -47,20 +47,20 @@ const processSlurs = (song: AbcSong) => {
 };
 
 const processSlursForLine = (line: VoiceItem[]) => {
-  const emptyLyric = (): AbcLyric[] => [{ divider: " ", syllable: "" }];
+  const emptyLyric = (): AbcLyric => ({ divider: " ", syllable: "" });
 
   const shiftLyrics = (notes: VoiceItemNote[], fromIndex: number) => {
     let shiftedLyric: AbcLyric[] | undefined = undefined;
     notes.forEach((note, index) => {
       if (index < fromIndex) return;
       if (shiftedLyric === undefined) {
-        shiftedLyric = note.lyric;
-        note.lyric = emptyLyric();
+        shiftedLyric = note.lyric === undefined ? [] : [...note.lyric];
+        note.lyric = Array.from({length: shiftedLyric.length}, () => emptyLyric());
         return;
       }
 
-      const nextShiftedLyric = note.lyric;
-      note.lyric = shiftedLyric;
+      const nextShiftedLyric = note.lyric === undefined ? [] : [...note.lyric];
+      note.lyric = [...shiftedLyric];
       shiftedLyric = nextShiftedLyric;
     });
   };
