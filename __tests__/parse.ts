@@ -1,4 +1,4 @@
-import {describe, expect, it} from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 import * as ABC from "../src";
 
 
@@ -54,9 +54,9 @@ describe("test abc parse", () => {
       "w: ik ben_ ge-test of niet waar~ik dan ook end_";
 
     const tuneObject = ABC.convertStringToAbcTune(data);
-    const notes = tuneObject.lines[0].staff[0].voices[0];
+    const notes = tuneObject.lines[0].staff![0].voices![0];
 
-    const output = [];
+    const output: string[] = [];
     notes.forEach(it => {
       if (it.el_type === "bar") {
         if (it.type === "bar_thin_thick") {
@@ -67,11 +67,15 @@ describe("test abc parse", () => {
         return;
       }
 
-      if (it.pitches[0].pitch !== it.pitches[0].verticalPos) {
-        console.warn(`Pitch is not equal to verticalPos for note ${it.pitches[0].pitch}: ${it.lyric[0].syllable}`);
+      if (it.el_type !== "note") {
+        return;
       }
 
-      output.push(`[${it.startChar} - ${it.endChar} - ${it.duration}] ${it.pitches[0].pitch}: ${it.lyric[0].syllable}`);
+      if (it.pitches![0].pitch !== it.pitches![0].verticalPos) {
+        console.warn(`Pitch is not equal to verticalPos for note ${it.pitches![0].pitch}: ${it.lyric![0].syllable}`);
+      }
+
+      output.push(`[${it.startChar} - ${it.endChar} - ${it.duration}] ${it.pitches![0].pitch}: ${it.lyric![0].syllable}`);
     });
 
     expect(output.join("\n")).toBe(
@@ -90,12 +94,12 @@ describe("test abc parse", () => {
       "[50 - 53 - 1] 4: end\n" +
       "=======");
     expect(notes.length).toBe(14);
-    expect(notes[0].lyric[0].syllable).toBe("ik");
-    expect(notes[1].lyric[0].syllable).toBe("ben");
-    expect(notes[2].lyric[0].syllable).toBe("");
-    expect(notes[3].lyric[0].syllable).toBe("ge");
-    expect(notes[4].lyric[0].syllable).toBe("test");
-    expect(notes[8].lyric[0].syllable).toBe("waar ik");
+    expect((notes[0] as ABC.VoiceItemNote).lyric![0].syllable).toBe("ik");
+    expect((notes[1] as ABC.VoiceItemNote).lyric![0].syllable).toBe("ben");
+    expect((notes[2] as ABC.VoiceItemNote).lyric![0].syllable).toBe("");
+    expect((notes[3] as ABC.VoiceItemNote).lyric![0].syllable).toBe("ge");
+    expect((notes[4] as ABC.VoiceItemNote).lyric![0].syllable).toBe("test");
+    expect((notes[8] as ABC.VoiceItemNote).lyric![0].syllable).toBe("waar ik");
   });
 
   it("parses abc to song object", () => {
@@ -108,8 +112,8 @@ describe("test abc parse", () => {
     expect(song.referenceNumber).toBe("1");
     expect(song.title).toBe("this is the title");
     expect(song.melody[0].length).toBe(14);
-    expect(song.melody[0][0].lyric[0].syllable).toBe("ik");
-    expect(song.melody[0][8].lyric[0].syllable).toBe("waar ik");
+    expect((song.melody[0][0] as ABC.VoiceItemNote).lyric![0].syllable).toBe("ik");
+    expect((song.melody[0][8] as ABC.VoiceItemNote).lyric![0].syllable).toBe("waar ik");
   });
 
   it("parses abc with comments to song object", () => {
@@ -138,9 +142,9 @@ describe("test abc parse", () => {
     expect(song.title).toBe("Psalm 15");
     expect(song.melody.length).toBe(5);
     expect(song.melody.reduce((prev, current) => prev + current.length, 0)).toBe(67);
-    expect(song.melody[0][2].duration).toBe(0.5);
-    expect(song.melody[4][4].lyric[0].syllable).toBe("Wie");
-    expect(song.melody[4][10].lyric[0].syllable).toBe("en");
+    expect((song.melody[0][2] as ABC.VoiceItemNote).duration).toBe(0.5);
+    expect((song.melody[4][4] as ABC.VoiceItemNote).lyric![0].syllable).toBe("Wie");
+    expect((song.melody[4][10] as ABC.VoiceItemNote).lyric![0].syllable).toBe("en");
     expect(song.keySignature.root).toBe("F");
     expect(song.keySignature.acc).toBe("");
     expect(song.clef.type).toBe("treble");
@@ -170,7 +174,7 @@ describe("test abc parse", () => {
     const song = ABC.parse(data);
     expect(song.melody.length).toBe(5);
     expect(song.melody.reduce((prev, current) => prev + current.length, 0)).toBe(67);
-    expect(song.melody[0][2].duration).toBe(0.5);
+    expect((song.melody[0][2] as ABC.VoiceItemNote).duration).toBe(0.5);
   });
 
   it("parses abc with headers to the right beat length with 1/8", () => {
@@ -197,11 +201,11 @@ describe("test abc parse", () => {
     const song = ABC.parse(data);
     expect(song.melody.length).toBe(5);
     expect(song.melody.reduce((prev, current) => prev + current.length, 0)).toBe(67);
-    expect(song.melody[0][2].duration).toBe(0.25);
+    expect((song.melody[0][2] as ABC.VoiceItemNote).duration).toBe(0.25);
   });
 
   it("parses abc with fake header codes in text", () => {
-    const song = {};
+    const song = new ABC.AbcSong();
     const data = "X:1\n" +
       "T:Psalm 115\n" +
       "C:Nie aan ons, o troue Heer, ...(9)\n" +
@@ -241,7 +245,7 @@ describe("test abc parse", () => {
 
     const lyrics = song.melody.flatMap(line =>
       line.flatMap(it =>
-        it.lyric.flatMap(lyric => lyric.syllable)))
+        (it as ABC.VoiceItemNote).lyric!.flatMap(lyric => lyric.syllable)))
     expect(lyrics).toStrictEqual(["A", "BC", "", "D", "EF", "", "G", "a", "b", "c", "def", "", "", "g", "A", "B", "CD", "", "E", "FGa", "", "", "b", "cd", "", "e"]);
   });
 
@@ -255,7 +259,7 @@ describe("test abc parse", () => {
     expect(song.referenceNumber).toBe("1");
     expect(song.title).toBe("this is the title");
     expect(song.melody[0].length).toBe(4);
-    expect(song.melody[0].flatMap(melody => melody.lyric.flatMap(lyric => lyric.syllable)))
+    expect(song.melody[0].flatMap(melody => (melody as ABC.VoiceItemNote).lyric!.flatMap(lyric => lyric.syllable)))
       .toStrictEqual(["A", "BC", "", "D"]);
   });
 
@@ -269,7 +273,7 @@ describe("test abc parse", () => {
     expect(song.referenceNumber).toBe("1");
     expect(song.title).toBe("this is the title");
     expect(song.melody[0].length).toBe(4);
-    expect(song.melody[0].flatMap(melody => melody.lyric.flatMap(lyric => lyric.syllable)))
+    expect(song.melody[0].flatMap(melody => (melody as ABC.VoiceItemNote).lyric!.flatMap(lyric => lyric.syllable)))
       .toStrictEqual(["A", "BC", "", "D"]);
   });
 
@@ -283,7 +287,7 @@ describe("test abc parse", () => {
     expect(song.referenceNumber).toBe("1");
     expect(song.title).toBe("this is the title");
     expect(song.melody[0].length).toBe(4);
-    expect(song.melody[0].flatMap(melody => melody.lyric.flatMap(lyric => lyric.syllable)))
+    expect(song.melody[0].flatMap(melody => (melody as ABC.VoiceItemNote).lyric!.flatMap(lyric => lyric.syllable)))
       .toStrictEqual(["A", "BC", "", "D"]);
   });
 
@@ -297,7 +301,7 @@ describe("test abc parse", () => {
     expect(song.referenceNumber).toBe("1");
     expect(song.title).toBe("this is the title");
     expect(song.melody[0].length).toBe(4);
-    expect(song.melody[0].flatMap(melody => melody.lyric.flatMap(lyric => lyric.syllable)))
+    expect(song.melody[0].flatMap(melody => (melody as ABC.VoiceItemNote).lyric!.flatMap(lyric => lyric.syllable)))
       .toStrictEqual(["A", "B", "C", "D"]);
   });
 
@@ -311,7 +315,7 @@ describe("test abc parse", () => {
     expect(song.referenceNumber).toBe("1");
     expect(song.title).toBe("this is the title");
     expect(song.melody[0].length).toBe(4);
-    expect(song.melody[0].flatMap(melody => melody.lyric.flatMap(lyric => lyric.syllable)))
+    expect(song.melody[0].flatMap(melody => (melody as ABC.VoiceItemNote).lyric!.flatMap(lyric => lyric.syllable)))
       .toStrictEqual(["A", "B", "C", "D"]);
   });
 });
