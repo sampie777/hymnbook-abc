@@ -85,7 +85,7 @@ const voiceBarToString = (voice: VoiceItemBar): string => {
 
 const voiceNoteToString = (voice: VoiceItemNote, durationMultiplier: number, isBeam: boolean) => {
   let notes = "";
-  let lyrics = "";
+  let lyrics: string[] = [];
 
   const duration = durationToString(voice.duration / durationMultiplier);
 
@@ -127,10 +127,13 @@ const voiceNoteToString = (voice: VoiceItemNote, durationMultiplier: number, isB
 
   /* Process lyrics */
   if (voice.pitches) {
-    voice.lyric?.forEach(lyric => {
+    voice.lyric?.forEach((lyric, i) => {
+      while (lyrics.length < i + 1) {
+        lyrics.push("");
+      }
       let text = lyric.syllable.replace(/ /g, "~");
       if (text == "") text = "*";
-      lyrics += text + lyric.divider
+      lyrics[i] += text + lyric.divider
     })
   }
 
@@ -155,7 +158,7 @@ export const stringify = (song: AbcSong) => {
 
   const melody = song.melody.flatMap(line => {
     const notes: string[] = [];
-    const lyrics: string[] = [];
+    const lyrics: string[][] = [];
     let isBeam = false;
 
     line.forEach(voice => {
@@ -166,14 +169,25 @@ export const stringify = (song: AbcSong) => {
         case "note":
           const result = voiceNoteToString(voice, durationMultiplier, isBeam)
           notes.push(result.notes)
-          lyrics.push(result.lyrics)
+
+          result.lyrics.forEach((lyric, i) => {
+            while (lyrics.length < i + 1) {
+              lyrics.push([]);
+            }
+            lyrics[i].push(lyric);
+          })
+
           isBeam = result.isBeam
           break;
       }
     })
 
     const result: string[] = [notes.join("").trim()]
-    const mergedLyrics = lyrics.join("").trim()
+
+    const mergedLyrics = lyrics
+      .map(it => it.join("").trim())
+      .join("\nw: ")
+      .trim()
     if (mergedLyrics.length > 0) {
       result.push("w: " + mergedLyrics)
     }
